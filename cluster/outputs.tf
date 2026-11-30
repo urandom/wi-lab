@@ -6,3 +6,7 @@ output "kubeconfig_path" {
 output "context" {
   value = kind_cluster.cluster.context_name
 }
+
+output "name" {
+  value = kind_cluster.cluster.name
+}
