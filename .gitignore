@@ -1,0 +1,27 @@
+# Terraform working directories (providers, modules)
+.terraform/
+
+# Local state: contains the cluster's admin client cert/key and CA
+*.tfstate
+*.tfstate.*
+
+# Crash logs
+crash.log
+crash.*.log
+
+# Variable files may hold secrets
+*.tfvars
+*.tfvars.json
+
+# Local override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Saved plan files (contain the same secrets as state)
+*.tfplan
+
+# CLI config
+.terraformrc
+terraform.rc
