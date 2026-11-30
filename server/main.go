@@ -46,6 +46,7 @@ func auth(cs kubernetes.Interface, namespace string, next http.Handler) http.Han
 		authHeader := r.Header.Get("Authorization")
 		authToken := strings.TrimPrefix(authHeader, "Bearer ")
 		if !strings.HasPrefix(authHeader, "Bearer ") || authToken == "" {
+			slog.Warn("Invalid token", slog.Bool("has_token", authToken != ""))
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -65,7 +66,7 @@ func auth(cs kubernetes.Interface, namespace string, next http.Handler) http.Han
 		}
 
 		if !review.Status.Authenticated {
-			slog.Warn("Not authorized",
+			slog.Warn("Not authenticated",
 				slog.String("reason", review.Status.Error))
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -91,12 +92,17 @@ func auth(cs kubernetes.Interface, namespace string, next http.Handler) http.Han
 			}, metav1.CreateOptions{})
 		if err != nil {
 			slog.Warn("Error creating subject review access",
-				slog.String("error", err.Error()))
+				slog.String("error", err.Error()),
+				slog.String("username", user.Username))
 			w.WriteHeader(http.StatusInternalServerError)
 			return
 		}
 
 		if !sar.Status.Allowed {
+			slog.Warn("Not authorized",
+				slog.String("reason", sar.Status.Reason),
+				slog.String("username", user.Username),
+				slog.Any("groups", user.Groups))
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
