@@ -19,12 +19,15 @@ image-srcs = $(sort \
 image-tag = $(shell sha256sum $(1) | sha256sum | cut -c1-12)
 
 SERVER_IMAGE := $(SERVER_NAME):$(call image-tag,$(call image-srcs,$(SERVER_DIR)))
-CLIENT_IMAGE := $(CLIENT_NAME):$(call image-tag,$(call image-srcs,$(CLIENT_DIR),$(CLIENT_DIR)/policy.json))
+CLIENT_IMAGE := $(CLIENT_NAME):$(call image-tag,$(call image-srcs,$(CLIENT_DIR),$(CLIENT_DIR)/demo/app.json $(CLIENT_DIR)/policy.json))
+
+GCP_SERVER_IMAGE := us-central1-docker.pkg.dev/wi-lab/wi-lab/hr-server:v1
+GCP_CLIENT_IMAGE := us-central1-docker.pkg.dev/wi-lab/wi-lab/hr-client:v1
 
 # Terraform loads *.auto.tfvars from the module directory automatically.
 TFVARS := workloads/images.auto.tfvars
 
-.PHONY: images image image-server image-client print-images
+.PHONY: images image image-server image-client print-images gcp-containers gcp-artifact-auth
 
 ## images: build both images and point Terraform's image variables at them
 images: image-server image-client
@@ -45,3 +48,13 @@ image-client:
 print-images:
 	@echo $(SERVER_IMAGE)
 	@echo $(CLIENT_IMAGE)
+
+
+gcp-artifact-auth:
+	gcloud auth configure-docker us-central1-docker.pkg.dev
+
+gcp-containers: gcp-artifact-auth
+	docker build --platform linux/amd64 -t $(GCP_SERVER_IMAGE) -f gcp/server/Dockerfile gcp/server
+	docker build --platform linux/amd64 -t $(GCP_CLIENT_IMAGE) -f $(CLIENT_DIR)/Dockerfile $(CLIENT_DIR)
+	docker push $(GCP_SERVER_IMAGE)
+	docker push $(GCP_CLIENT_IMAGE)
